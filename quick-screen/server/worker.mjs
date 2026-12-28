@@ -34,9 +34,9 @@ export function createWorker(fetcher=fetch){return {async fetch(request){
   if(url.pathname!=='/v1/sync')return reply({error:'不存在的接口'},404);
   if(!Array.isArray(body.updates)||body.updates.length>20||body.updates.some(x=>!Number.isSafeInteger(x.id)||!LABELS[x.status]||typeof x.stamp!=='string'||!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(x.stamp)))return reply({error:'无效同步内容'},400);
   const fresh=await read(),map=new Map(fresh.map(w=>[w.vocabularyId,w])),results=[];
-  for(const x of body.updates){const w=map.get(x.id);if(!w){results.push({id:x.id,error:'词条不在所选单元中'});continue;}const current=marker(w.studentComent),expected=`[Andover快筛 v1] ${x.status} | ${x.stamp}`;if(current!==expected&&current!==(x.expected??null)){results.push({id:x.id,conflict:true,remote:current});continue;}
+  for(let start=0;start<body.updates.length;start+=3)await Promise.all(body.updates.slice(start,start+3).map(async x=>{const w=map.get(x.id);if(!w){results.push({id:x.id,error:'词条不在所选单元中'});return;}const current=marker(w.studentComent),expected=`[Andover快筛 v1] ${x.status} | ${x.stamp}`;if(current!==expected&&current!==(x.expected??null)){results.push({id:x.id,conflict:true,remote:current});return;}
    try{if(current!==expected)await call('/VocabularyComment',{}, {userId:uid,vocabularyId:x.id,studentComment:mergeNote(w.studentComent,x.status,x.stamp),updatedByTeacher:uid});results.push({id:x.id,expected});}catch{results.push({id:x.id,error:'写入失败，请重试'});}
-  }
+  }));
   const after=new Map((await read()).map(w=>[w.vocabularyId,w]));
   return reply(results.map(r=>r.expected?{id:r.id,ok:marker(after.get(r.id)?.studentComent)===r.expected,marker:marker(after.get(r.id)?.studentComent),error:marker(after.get(r.id)?.studentComent)===r.expected?null:'未能核实保存，请重试'}:r));
  }catch(e){return reply({error:e.status?e.message:'请求失败，请检查网络后重试'},e.status||400);}
