@@ -2,7 +2,7 @@
 
 手机入口：https://jiayuanzhu.github.io/quick-screen/?v=2
 
-当前独立服务：https://28f119f107ace6.app.lhr.life
+当前独立服务：https://d5a1cfa89ca5cc.app.lhr.life
 
 网页和后台现运行在独立 Node.js HTTP server，通过 localhost.run 临时 HTTPS 隧道开放。无需 ChatGPT 账号，只需自己的 Andover 学生账号。GitHub Pages 正常展示筛词界面，通过 `config.mjs` 中的公开 API 地址同步，不再跳转 ChatGPT。
 
@@ -45,4 +45,4 @@ node quick-screen/server/node.mjs
 ssh -T -R 80:127.0.0.1:8787 nokey@localhost.run
 ```
 
-前端位于 GitHub Pages 时，更新 `quick-screen/config.mjs` 的 `API_ORIGIN` 为后端 HTTPS 地址。直接在独立服务上访问则自动使用同源后台。服务器固定转发 Andover API，只提供明确允许的静态文件，不公开源码目录、系统文件或其他本地端口。不记录密码、token、请求体或完整上游登录 URL。已配置 systemd 用户服务保持 HTTP 服务运行；隧道进程停止后需检查新的公网地址。
+前端位于 GitHub Pages 时，更新 `quick-screen/config.mjs` 的 `API_ORIGIN` 为后端 HTTPS 地址。直接在独立服务上访问则自动使用同源后台。若反向代理不传递 HTTPS 协议信息，运行服务器时设置 `PUBLIC_ORIGIN=https://你的公网域名`；临时域名变化后需同时更新此值。服务器固定转发 Andover API，只提供明确允许的静态文件，不公开源码目录、系统文件或其他本地端口。不记录密码、token、请求体或完整上游登录 URL。已配置 systemd 用户服务保持 HTTP 服务运行；隧道进程停止后需检查新的公网地址。
