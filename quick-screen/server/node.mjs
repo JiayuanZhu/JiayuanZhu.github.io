@@ -10,8 +10,9 @@ const worker=createWorker((url,options)=>fetch(url,{...options,signal:AbortSigna
 const port=Number(process.env.PORT||8787),host=process.env.HOST||'127.0.0.1';
 const server=http.createServer(async(req,res)=>{
  try{
-  const scheme=req.headers['x-forwarded-proto']==='https'?'https':'http';
-  const url=new URL(req.url,`${scheme}://${req.headers.host}`);
+  const scheme=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'?'https':'http';
+  const proxyHost=String(req.headers['x-forwarded-host']||req.headers.host).split(',')[0].trim();
+  const url=new URL(req.url,process.env.PUBLIC_ORIGIN||`${scheme}://${proxyHost}`);
   const name=url.pathname.replace(/^\/quick-screen(?=\/)/,'');
   if(req.method==='GET'&&assets.has(name)){
    const [file,type]=assets.get(name);const content=await readFile(path.join(root,file));
