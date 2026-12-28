@@ -1,0 +1,21 @@
+name: Quick screen external health check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check temporary HTTPS ingress from an external network
+        shell: python
+        run: |
+          import urllib.request, json
+          for origin in ['https://permalink-epinions-nine-statutory.trycloudflare.com', 'https://0c86dc3d163777.app.lhr.life']:
+            try:
+              req=urllib.request.Request(origin+'/health',headers={'User-Agent':'AndoverHealthCheck/1.0'})
+              with urllib.request.urlopen(req,timeout=25) as r:
+                print(json.dumps({'origin':origin,'status':r.status,'body':r.read(300).decode()}))
+            except Exception as e:
+              print(json.dumps({'origin':origin,'error':str(e)}))
