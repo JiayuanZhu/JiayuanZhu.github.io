@@ -5,7 +5,7 @@ import path from 'node:path';
 import {createWorker} from './worker.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const assets=new Map([['/',['index.html','text/html; charset=utf-8']],['/index.html',['index.html','text/html; charset=utf-8']],['/styles.css',['styles.css','text/css; charset=utf-8']],['/app.mjs',['app.mjs','text/javascript; charset=utf-8']],['/core.mjs',['core.mjs','text/javascript; charset=utf-8']],['/config.mjs',['config.mjs','text/javascript; charset=utf-8']]]);
+const assets=new Map([['/',['index.html','text/html; charset=utf-8']],['/index.html',['index.html','text/html; charset=utf-8']],['/styles.css',['styles.css','text/css; charset=utf-8']],['/app.mjs',['app.mjs','text/javascript; charset=utf-8']],['/core.mjs',['core.mjs','text/javascript; charset=utf-8']],['/api.mjs',['api.mjs','text/javascript; charset=utf-8']],['/connect.html',['connect.html','text/html; charset=utf-8']],['/launcher.js',['launcher.js','text/javascript; charset=utf-8']],['/config.mjs',['config.mjs','text/javascript; charset=utf-8']]]);
 const worker=createWorker((url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(45000)}));
 const port=Number(process.env.PORT||8787),host=process.env.HOST||'127.0.0.1';
 const server=http.createServer(async(req,res)=>{

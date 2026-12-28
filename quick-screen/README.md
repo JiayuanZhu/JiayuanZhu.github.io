@@ -8,6 +8,18 @@
 
 这是临时服务器方案：依赖该机器和隧道持续运行；重建临时隧道会改变域名，需要更新 `config.mjs`。没有长期可用性承诺。建议在 GitHub Pages 入口筛选，让本机进度留在稳定域名下。原私有 Sites 仅为旧部署，不是新入口的依赖。
 
+## 临时后台打不开时：原站直连
+
+安装说明：https://jiayuanzhu.github.io/quick-screen/connect.html?v=4
+
+iPhone Safari 将说明页保存为书签，再把书签网址替换成页面提供的 JavaScript 代码。进入 `https://vocabulary.andover.com.cn` 后，点击该书签即可在原站上方打开快筛页面。
+
+此模式只从 GitHub 加载程序文件；Andover 登录、读词及备注回写都由原站页面直接请求自己的 API，无需中转服务，不经过临时隧道域名。程序仅在准确的原站域名下启动。顶部「返回原站」可关闭快筛，保留原站页面。
+
+本机快筛进度按网址隔离。若此前在 GitHub 页面已有未同步进度，先导出 JSON，再在原站直连页面恢复；已写回原站的状态可以重新读取。
+
+原站直连模式已使用真实浏览器验证：账户登录、四库目录与 3,525 个词条读取、单条标记写入和回读、临时备注恢复及既有心形/星标保持不变。程序文件来源之外的业务请求均直接发送给 Andover。
+
 ## 使用
 
 1. 登录 Andover，默认勾选老托福机经词频、HAPPY、GOLDEN、新托福机经词汇。NAIVE 默认不选。可展开任意 section 选择其他词库。
@@ -28,7 +40,7 @@
 运行逻辑验证：
 
 ```sh
-node --test quick-screen/check.test.mjs
+node --test quick-screen/check.test.mjs quick-screen/api.test.mjs
 ```
 
 已进行手机 390×844 和桌面浏览器检查：批量确认、撤销、刷新恢复、分类、释义、50 词分 3 批同步及无横向溢出。后端测试覆盖备注保留、冲突、上游回读失败、来源/登录校验及词条合并。
