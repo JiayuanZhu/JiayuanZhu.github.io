@@ -1,10 +1,12 @@
 # Andover 单词快筛
 
-手机入口：https://jiayuanzhu.github.io/quick-screen/
+手机入口：https://jiayuanzhu.github.io/quick-screen/?v=2
 
-已部署应用：https://vocabulary-screen-bridge.nvidia.chatgpt.site
+当前独立服务：https://28f119f107ace6.app.lhr.life
 
-当前 Sites 工作区禁止公网发布，因此 GitHub 入口会转到**仅所有者可访问**的 Sites。先登录创建该 Site 的 ChatGPT 账号，再登录 Andover 学生账户。此版本不是免登录的公开应用；子女独立访问需要后续提供允许公开服务的托管环境。
+网页和后台现运行在独立 Node.js HTTP server，通过 localhost.run 临时 HTTPS 隧道开放。无需 ChatGPT 账号，只需自己的 Andover 学生账号。GitHub Pages 正常展示筛词界面，通过 `config.mjs` 中的公开 API 地址同步，不再跳转 ChatGPT。
+
+这是临时服务器方案：依赖该机器和隧道持续运行；重建临时隧道会改变域名，需要更新 `config.mjs`。没有长期可用性承诺。建议在 GitHub Pages 入口筛选，让本机进度留在稳定域名下。原私有 Sites 仅为旧部署，不是新入口的依赖。
 
 ## 使用
 
@@ -19,7 +21,7 @@
 
 ## 源码与验证
 
-前端无依赖，`index.html` / `styles.css` / `app.mjs` / `core.mjs`。部署到私有 Sites 时前端与代理同源。GitHub Pages 入口不包含学生词表或凭据。
+前端无依赖，`index.html` / `styles.css` / `app.mjs` / `core.mjs`。GitHub Pages 前端调用独立服务器；独立服务器也能同源提供全部界面。入口不包含学生词表或凭据。
 
 `server/worker.mjs` 是 Cloudflare Worker 代理源文件，固定转发到 `https://api.andover.com.cn`。该 API 为 `https://vocabulary.andover.com.cn` 现用后端。只开放所需接口，不接收任意代理 URL。账号 ID 来自 JWT，所有业务请求由受保护的上游接口验证 token；同步写入前必须先通过受保护的实时词条读取。
 
@@ -32,3 +34,15 @@ node --test quick-screen/check.test.mjs
 已进行手机 390×844 和桌面浏览器检查：批量确认、撤销、刷新恢复、分类、释义、50 词分 3 批同步及无横向溢出。后端测试覆盖备注保留、冲突、上游回读失败、来源/登录校验及词条合并。
 
 实际账号的四个重点库已在线读取及临时写入、回读、恢复原备注，未改变心形和星标。真实学习记录和登录凭据未写入此仓库。
+
+## 独立运行
+
+需要 Node.js 22 或更新版本，无第三方依赖：
+
+```sh
+node quick-screen/server/node.mjs
+# 默认监听 127.0.0.1:8787；用 PORT / HOST 环境变量调整。
+ssh -T -R 80:127.0.0.1:8787 nokey@localhost.run
+```
+
+前端位于 GitHub Pages 时，更新 `quick-screen/config.mjs` 的 `API_ORIGIN` 为后端 HTTPS 地址。直接在独立服务上访问则自动使用同源后台。服务器固定转发 Andover API，只提供明确允许的静态文件，不公开源码目录、系统文件或其他本地端口。不记录密码、token、请求体或完整上游登录 URL。已配置 systemd 用户服务保持 HTTP 服务运行；隧道进程停止后需检查新的公网地址。

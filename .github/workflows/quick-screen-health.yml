@@ -1,21 +1,41 @@
 name: Quick screen external health check
 on:
   workflow_dispatch:
+    inputs:
+      api_origin:
+        description: Temporary HTTPS origin to verify
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
   public-connectivity:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      API_ORIGIN: ${{ inputs.api_origin }}
     steps:
-      - name: Check temporary HTTPS ingress from an external network
+      - name: Verify public page, API protection and GitHub browser access
         shell: python
         run: |
-          import urllib.request, json
-          for origin in ['https://permalink-epinions-nine-statutory.trycloudflare.com', 'https://0c86dc3d163777.app.lhr.life']:
+          import urllib.request, urllib.error, urllib.parse, json, os
+          origin=os.environ['API_ORIGIN'].rstrip('/')
+          u=urllib.parse.urlsplit(origin)
+          assert u.scheme=='https' and u.hostname.endswith(('.app.lhr.life','.trycloudflare.com')) and u.path==''
+          with urllib.request.urlopen(origin+'/health',timeout=25) as r:
+            assert r.status==200 and json.load(r)['ok']
+          with urllib.request.urlopen(origin+'/',timeout=25) as r:
+            assert '单词快筛' in r.read().decode()
+          github='https://jiayuanzhu.github.io'
+          req=urllib.request.Request(origin+'/v1/login',method='OPTIONS',headers={'Origin':github,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,authorization'})
+          with urllib.request.urlopen(req,timeout=25) as r:
+            assert r.status==204 and r.headers['Access-Control-Allow-Origin']==github
+          for frontend in [origin,github]:
+            req=urllib.request.Request(origin+'/v1/catalog',method='POST',data=b'{}',headers={'Origin':frontend,'Content-Type':'application/json'})
             try:
-              req=urllib.request.Request(origin+'/health',headers={'User-Agent':'AndoverHealthCheck/1.0'})
-              with urllib.request.urlopen(req,timeout=25) as r:
-                print(json.dumps({'origin':origin,'status':r.status,'body':r.read(300).decode()}))
-            except Exception as e:
-              print(json.dumps({'origin':origin,'error':str(e)}))
+              urllib.request.urlopen(req,timeout=25)
+              raise AssertionError('Unauthenticated API request was accepted')
+            except urllib.error.HTTPError as e:
+              assert e.code==401, f'Unexpected status {e.code} for {frontend}'
+              assert e.headers['Access-Control-Allow-Origin']==frontend
+          print(json.dumps({'origin':origin,'public_page':'passed','health':'passed','cors':'passed','authentication':'passed'}))

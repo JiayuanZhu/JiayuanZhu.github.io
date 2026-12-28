@@ -1,7 +1,6 @@
 import {labels,parseMarker,statusOf,mergeWords,csv} from './core.mjs?v=1';
-const SITE='https://vocabulary-screen-bridge.nvidia.chatgpt.site';
-if(location.hostname==='jiayuanzhu.github.io')location.replace(SITE);
-const BASE=location.origin;
+const {API_ORIGIN}=await import('./config.mjs?v='+Date.now());
+const BASE=location.hostname==='jiayuanzhu.github.io'?API_ORIGIN:location.origin;
 const $=id=>document.getElementById(id);let account,words=[],subjects=[],batch=[],seen=new Set(),undo=[],busy=false;
 const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('andover-quick-screen',1);r.onupgradeneeded=()=>r.result.createObjectStore('accounts');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 const getSaved=uid=>new Promise((resolve,reject)=>{const r=db.transaction('accounts').objectStore('accounts').get(uid);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
