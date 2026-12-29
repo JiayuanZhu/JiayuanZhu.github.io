@@ -3,7 +3,7 @@
  if(location.hostname!=='vocabulary.andover.com.cn'){alert('请先打开 https://vocabulary.andover.com.cn，再运行“单词快筛”书签。');return;}
  if(document.getElementById('andover-screen-overlay'))return;
  try{
-  const [response,module]=await Promise.all([fetch(HOST+'index.html?launcher=4',{cache:'no-store'}),import(HOST+'server/worker.mjs?launcher=4')]);
+  const [response,module]=await Promise.all([fetch(HOST+'index.html?launcher=5',{cache:'no-store'}),import(HOST+'server/worker.mjs?launcher=5')]);
   if(!response.ok)throw Error('load');
   let html=await response.text();html=html.replace('<head>','<head><base href="'+HOST+'">');
   const overlay=document.createElement('div');overlay.id='andover-screen-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:white;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Andover 单词快筛');

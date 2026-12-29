@@ -32,13 +32,13 @@ export function createWorker(fetcher=fetch){return {async fetch(request){
   const read=()=>call('/MarkedVocabulary',{userId:uid,setIds:body.setIds});
   if(url.pathname==='/v1/words')return reply(await read());
   if(url.pathname!=='/v1/sync')return reply({error:'不存在的接口'},404);
-  if(!Array.isArray(body.updates)||body.updates.length>20||body.updates.some(x=>!Number.isSafeInteger(x.id)||!LABELS[x.status]||typeof x.stamp!=='string'||!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(x.stamp)))return reply({error:'无效同步内容'},400);
+  if(!Array.isArray(body.updates)||body.updates.length>20||body.updates.some(x=>!Number.isSafeInteger(x.id)||!Object.hasOwn(LABELS,x.status)||(x.addHeart!==undefined&&typeof x.addHeart!=='boolean')||typeof x.stamp!=='string'||!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(x.stamp)))return reply({error:'无效同步内容'},400);
   const fresh=await read(),map=new Map(fresh.map(w=>[w.vocabularyId,w])),results=[];
   for(let start=0;start<body.updates.length;start+=3)await Promise.all(body.updates.slice(start,start+3).map(async x=>{const w=map.get(x.id);if(!w){results.push({id:x.id,error:'词条不在所选单元中'});return;}const current=marker(w.studentComent),expected=`[Andover快筛 v1] ${x.status} | ${x.stamp}`;if(current!==expected&&current!==(x.expected??null)){results.push({id:x.id,conflict:true,remote:current});return;}
-   try{if(current!==expected)await call('/VocabularyComment',{}, {userId:uid,vocabularyId:x.id,studentComment:mergeNote(w.studentComent,x.status,x.stamp),updatedByTeacher:uid});results.push({id:x.id,expected});}catch{results.push({id:x.id,error:'写入失败，请重试'});}
+   try{if(x.addHeart&&!w.marked)await call('/MarkedVocabulary',{}, {userId:uid,vocabularyId:x.id,count:Math.max(1,Number(w.count)||0),marked:true,isBlack:!!w.isBlack,updatedBy:uid});if(current!==expected)await call('/VocabularyComment',{}, {userId:uid,vocabularyId:x.id,studentComment:mergeNote(w.studentComent,x.status,x.stamp),updatedByTeacher:uid});results.push({id:x.id,expected,addHeart:!!x.addHeart});}catch{results.push({id:x.id,error:'写入失败，请重试'});}
   }));
   const after=new Map((await read()).map(w=>[w.vocabularyId,w]));
-  return reply(results.map(r=>r.expected?{id:r.id,ok:marker(after.get(r.id)?.studentComent)===r.expected,marker:marker(after.get(r.id)?.studentComent),error:marker(after.get(r.id)?.studentComent)===r.expected?null:'未能核实保存，请重试'}:r));
+  return reply(results.map(r=>{const w=after.get(r.id);if(!r.expected)return {...r,marked:w?.marked===true,count:w?.count};const ok=marker(w?.studentComent)===r.expected&&(!r.addHeart||w?.marked===true);return {id:r.id,ok,marker:marker(w?.studentComent),marked:w?.marked===true,count:w?.count,error:ok?null:'未能核实心形或备注保存，请重试'};}));
  }catch(e){return reply({error:e.status?e.message:'请求失败，请检查网络后重试'},e.status||400);}
 }};}
 export default createWorker();
