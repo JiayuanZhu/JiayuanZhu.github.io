@@ -12,7 +12,9 @@ const server=http.createServer(async(req,res)=>{
  try{
   const scheme=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'?'https':'http';
   const proxyHost=String(req.headers['x-forwarded-host']||req.headers.host).split(',')[0].trim();
-  const url=new URL(req.url,process.env.PUBLIC_ORIGIN||`${scheme}://${proxyHost}`);
+  const incomingOrigin=new URL(`${scheme}://${proxyHost}`);
+  const loopback=['localhost','127.0.0.1','[::1]'].includes(incomingOrigin.hostname);
+  const url=new URL(req.url,!loopback&&process.env.PUBLIC_ORIGIN?process.env.PUBLIC_ORIGIN:incomingOrigin.origin);
   const name=url.pathname.replace(/^\/quick-screen(?=\/)/,'');
   if(req.method==='GET'&&assets.has(name)){
    const [file,type]=assets.get(name);const content=await readFile(path.join(root,file));

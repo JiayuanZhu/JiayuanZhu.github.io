@@ -37,12 +37,15 @@ iPhone Safari 的首次设置见安装页：将说明页存为书签，编辑书
 
 普通网页通过 `config.mjs` 指定的独立后台同步。当前临时隧道域名在部分手机网络下不可达，因此优先使用上面的原站直连方式。独立服务器不依赖 Sites；旧私有 Sites 是历史部署。
 
-需要 Node.js 22，无第三方依赖：
+Linux 本机使用无需书签。需要 Node.js 22 或更新版本，无第三方依赖：
 
 ```sh
 node quick-screen/server/node.mjs
-# 默认监听 127.0.0.1:8787，使用 PORT / HOST 环境变量调整。
+# 保持终端运行，在同一台 Linux 的浏览器打开 http://127.0.0.1:8787
+# 在此页面直接登录 Andover 学生账户。使用 PORT / HOST 环境变量调整监听地址。
 ```
+
+从 iPhone 继续未完成的 List 前，请先在原站书签模式导出 JSON，再在 Linux 页面恢复备份。本机进度不会自动跨设备转移；未恢复备份时，部分筛选过且已有心形的 List 可能按默认规则被整份跳过。
 
 经反向代理运行时，可设置 `PUBLIC_ORIGIN=https://你的公网域名`，并更新 `config.mjs` 的公开 API 地址。服务器只提供允许的静态文件并固定请求 `https://api.andover.com.cn`，不记录密码、token、请求体或登录 URL。受保护的上游读取会在心形写入前校验登录 token，账户 ID 由 token 派生，忽略调用者提供的账户 ID。
 
